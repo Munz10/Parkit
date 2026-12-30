@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 
 import {useNavigation} from '@react-navigation/native';
+import {Auth} from 'aws-amplify';
 import COLORS from '../../consts/colors';
 
 const colors = {primary: '#1f145c', white: '#fff'};
@@ -23,6 +24,15 @@ const AccountScreen = () => {
   const navigation = useNavigation();
 
   //LOGOUT
+  const logout = async () => {
+    try {
+      await Auth.signOut();
+      navigation.navigate('SignIn');
+    } catch (e) {
+      Alert.alert('Oops', e.message);
+    }
+  };
+
   const showAlert = () => {
   Alert.alert(
     "Logout",
@@ -30,7 +40,7 @@ const AccountScreen = () => {
     [
       {
         text: "Yes",
-        onPress: () => navigation.navigate('SignIn')
+        onPress: logout
       },
     {text: "NO", style: 'cancel'}]);
   }

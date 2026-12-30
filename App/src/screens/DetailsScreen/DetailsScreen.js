@@ -1,5 +1,6 @@
-import React, {useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 import axios from "axios";
+import { useFocusEffect } from "@react-navigation/native";
 import {API_BASE_URL} from '../../config/api';
 import {
   ImageBackground,
@@ -20,40 +21,48 @@ import COLORS from "../../consts/colors";
 import houses from '../../consts/dataBase';
 
 const { width } = Dimensions.get("screen");
+const REFRESH_INTERVAL_MS = 5000;
+
 const DetailsScreen = ({ navigation, route }) => {
   const house = route.params;
   const [parkingList, setParkingList] = React.useState({});
-  console.log(route.params);
-  const fetchParkingList = async () => {
-    try {
-      const res = await axios
-        .get(`${API_BASE_URL}/parking/${house._id}`)
-        .then((respo) => {
-          console.log(respo)
-          return respo;
-        })
-        .catch((error) => {
-          console.log(error.response);
-          console.log(error.request);
-          console.log(error);
-        });
+  const [refreshFailed, setRefreshFailed] = useState(false);
 
-      if (res !== undefined && res.data) {
-        setParkingList(res.data);
+  // Keep the available spaces up to date while this screen is showing
+  useFocusEffect(
+    useCallback(() => {
+      // Locations opened from Favourites are local data with no database id
+      if (!house._id) {
+        return;
       }
-    } catch (err) {
-      console.log('try catch error', err);
-    }
-  };
 
-  const timerup = () => {
-    setTimeout(fetchParkingList, 1000);
-  };
-  
-  useEffect(() => {
-    console.log('====================================================');
-    fetchParkingList();
-  }, []);
+      let active = true;
+      let timer;
+      const refresh = async () => {
+        try {
+          const res = await axios.get(`${API_BASE_URL}/parking/${house._id}`, { timeout: 10000 });
+          if (active) {
+            setParkingList(res.data);
+            setRefreshFailed(false);
+          }
+        } catch (error) {
+          console.log('Could not refresh parking:', error.message);
+          if (active) {
+            setRefreshFailed(true);
+          }
+        }
+        if (active) {
+          timer = setTimeout(refresh, REFRESH_INTERVAL_MS);
+        }
+      };
+      refresh();
+
+      return () => {
+        active = false;
+        clearTimeout(timer);
+      };
+    }, [house._id])
+  );
 
   const InteriorCard = ({ interior }) => {
     return <Image source={interior} style={style.interiorImage} />;
@@ -212,10 +221,9 @@ const DetailsScreen = ({ navigation, route }) => {
                     <View style={style.footer}>
                     <Text>Available Spaces:</Text>
             <Text style={{fontSize: 20}}>   
-              {parkingList !== undefined
-                ? parkingList?.availableSlot
-                : "-"}
+              {parkingList.availableSlot ?? "-"}
             </Text>
+            {refreshFailed && <Text>Could not refresh</Text>}
           </View>
 
           <View

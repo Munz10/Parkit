@@ -18,32 +18,26 @@ import {
 import COLORS from '../../consts/colors';
 const {width} = Dimensions.get('screen');
 import houses from '../../consts/houses';
+
+// Used for locations in the database that have no entry in houses.js
+const defaultHouse = {image: require('../../../assets/images/Parkit_Logo.png')};
+
 const HomeScreen = ({navigation}) => {
 
   const [parkingList, setParkingList] = React.useState(undefined); // React Hook API
+  const [loadFailed, setLoadFailed] = React.useState(false);
   const fetchParkingList = async () => {
+    setLoadFailed(false);
     try {
-      const res = await axios
-        .get(`${API_BASE_URL}/parkings`)
-        .then((respo) => {
-          return respo;
-        })
-        .catch((error) => {
-          console.log(error.response);
-          console.log(error.request);
-          console.log(error);
-        });   
-
-      if (res !== undefined && res.data) {
-        setParkingList(res.data);
-      }
-    } catch (err) {
-      console.log('try catch error', err);
+      const res = await axios.get(`${API_BASE_URL}/parkings`, {timeout: 10000});
+      setParkingList(res.data);
+    } catch (error) {
+      console.log('Could not load parkings:', error.message);
+      setLoadFailed(true);
     }
   };
 
   useEffect(() => {
-    console.log('====================================================');
     fetchParkingList();
   }, []);
 
@@ -72,6 +66,13 @@ const HomeScreen = ({navigation}) => {
 
   const ListOptions = () => {
 
+    if (loadFailed) {
+      return (
+        <Pressable style={{padding: 20}} onPress={fetchParkingList}>
+          <Text>Could not load parking locations. Tap to retry.</Text>
+        </Pressable>
+      );
+    }
     if (parkingList === undefined) {
       return (
         <View><Text>Loading...</Text></View>
@@ -82,7 +83,7 @@ const HomeScreen = ({navigation}) => {
         {parkingList.map((option, index) => (
           <View style={style.optionsCard} key={index}>
             {/* House image */}
-            <Image source={houses[option.name].image} style={style.optionsCardImage} />
+            <Image source={(houses[option.name] || defaultHouse).image} style={style.optionsCardImage} />
 
             {/* Option title */}
             <Text style={{marginTop: 10, fontSize: 18, fontWeight: 'bold'}}>
@@ -95,8 +96,7 @@ const HomeScreen = ({navigation}) => {
   };
 
   const Card = ({item}) => {
-    console.log(item);
-    const house = houses[item.name];
+    const house = houses[item.name] || defaultHouse;
     const arr = {...house, ...item}
     return (
       <Pressable
@@ -114,7 +114,7 @@ const HomeScreen = ({navigation}) => {
                 marginTop: 10,
               }}>
               <Text style={{fontSize: 16, fontWeight: 'bold'}}>
-                {house.title}
+                {house.title || item.title}
               </Text>
             
             </View>

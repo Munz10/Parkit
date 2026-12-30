@@ -115,6 +115,8 @@ npm install
 ```
 
 **Configure API URL:**
+`src/aws-exports.js` is not in the repository. Generate it with the Amplify CLI (`amplify pull`) before running the app.
+
 Edit `src/config/api.js` and set your machine's LAN IP:
 ```javascript
 const API_HOST = 'YOUR_MACHINE_IP';  // e.g., '192.168.1.100'
@@ -187,7 +189,7 @@ The model is trained to detect two classes:
 
 ### Trained Weights
 
-Located in `yolov5/PT_files/`:
+The weights are not in the repository (`*.pt` is gitignored). Get them from the project team and put them in `yolov5/PT_files/`:
 - `best.pt` - Primary model
 - `best1.pt` - `best4.pt` - Alternative/backup models
 
